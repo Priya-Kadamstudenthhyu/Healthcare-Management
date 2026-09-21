@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+venv/
+env/
+ENV/
+.venv/
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Environment & local DBs
+.env
+*.sqlite
+*.sqlite3
+*.db
+
+# Build outputs
+dist/
+build/
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
