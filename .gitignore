@@ -27,3 +27,8 @@ Thumbs.db
 # IDEs
 .vscode/
 .idea/
+
+# Local environment files and tool runtime data
+.env.*
+!.env.example
+.github/modernize/

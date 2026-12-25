@@ -5,103 +5,43 @@ import { useAuth } from "../context/AuthContext";
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({
-    full_name: "",
-    email: "",
-    password: "",
-    role: "patient",
-    phone: "",
-    specialization: "",
-  });
+  const [form, setForm] = useState({ full_name: "", email: "", password: "", phone: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const payload = { ...form };
-      if (payload.role !== "doctor") delete payload.specialization;
-      const userData = await register(payload);
-      const dest =
-        userData.role === "admin"
-          ? "/admin"
-          : userData.role === "doctor"
-          ? "/doctor"
-          : "/patient";
-      navigate(dest);
+      await register({ ...form, role: "patient" });
+      navigate("/patient");
     } catch (err) {
-      setError(err.response?.data?.detail || "Registration failed.");
+      const detail = err.response?.data?.detail;
+      setError(typeof detail === "string" ? detail : "Check your details and try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="auth-page">
+    <main className="auth-page register-page">
+      <div className="auth-visual">
+        <span className="eyebrow">PATIENT PORTAL</span>
+        <h1>Start your care <em>workspace.</em></h1>
+        <p>Create an account to request appointments, manage your profile and view your prescriptions.</p>
+        <div className="auth-quote"><span>+</span><div><strong>Staff access</strong><small>Doctor and administrator accounts are created by your hospital administrator.</small></div></div>
+      </div>
       <form className="auth-card" onSubmit={handleSubmit}>
-        <h2>Create Account</h2>
-        {error && <div className="alert alert-error">{error}</div>}
-
-        <label>Full Name</label>
-        <input
-          required
-          value={form.full_name}
-          onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-        />
-
-        <label>Email</label>
-        <input
-          type="email"
-          required
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-        />
-
-        <label>Password</label>
-        <input
-          type="password"
-          required
-          minLength={6}
-          value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-
-        <label>Phone</label>
-        <input
-          value={form.phone}
-          onChange={(e) => setForm({ ...form, phone: e.target.value })}
-        />
-
-        <label>Role</label>
-        <select
-          value={form.role}
-          onChange={(e) => setForm({ ...form, role: e.target.value })}
-        >
-          <option value="patient">Patient</option>
-          <option value="doctor">Doctor</option>
-          <option value="admin">Admin</option>
-        </select>
-
-        {form.role === "doctor" && (
-          <>
-            <label>Specialization</label>
-            <input
-              value={form.specialization}
-              onChange={(e) => setForm({ ...form, specialization: e.target.value })}
-              placeholder="e.g. Cardiology"
-            />
-          </>
-        )}
-
-        <button className="btn btn-primary" type="submit" disabled={loading}>
-          {loading ? "Creating account..." : "Register"}
-        </button>
-        <p>
-          Already have an account? <Link to="/login">Sign in</Link>
-        </p>
+        <div className="auth-heading"><span className="eyebrow">GET STARTED</span><h2>Create an account</h2><p>Enter your patient account details below.</p></div>
+        {error && <div role="alert" className="alert alert-error">{error}</div>}
+        <label className="auth-field">Full name<input required autoComplete="name" maxLength={150} value={form.full_name} onChange={e => setForm({ ...form, full_name: e.target.value })} /></label>
+        <label className="auth-field">Email address<input type="email" required autoComplete="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>
+        <label className="auth-field">Password<input type="password" required autoComplete="new-password" minLength={8} maxLength={128} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} /></label>
+        <label className="auth-field">Phone <small>Optional</small><input type="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label>
+        <button className="btn btn-primary auth-submit" disabled={loading}>{loading ? "Creating account…" : "Create patient account"}</button>
+        <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
       </form>
-    </div>
+    </main>
   );
 }

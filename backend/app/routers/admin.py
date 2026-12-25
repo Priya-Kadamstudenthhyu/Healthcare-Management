@@ -56,6 +56,8 @@ def deactivate_user(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(auth.require_roles(models.RoleEnum.admin)),
 ):
+    if user_id == current_user.id:
+        raise HTTPException(status_code=400, detail="You cannot deactivate your own account")
     user = db.query(models.User).filter(models.User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")

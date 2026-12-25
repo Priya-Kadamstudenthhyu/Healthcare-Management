@@ -63,5 +63,11 @@ def list_patients(
         auth.require_roles(models.RoleEnum.admin, models.RoleEnum.doctor)
     ),
 ):
-    """Admins see everyone; doctors typically use this to look up a patient's chart."""
-    return [_to_patient_out(p) for p in db.query(models.Patient).all()]
+    """Doctors can access charts only for patients assigned to them."""
+    query = db.query(models.Patient)
+    if current_user.role == models.RoleEnum.doctor:
+        doctor = current_user.doctor_profile
+        if not doctor:
+            return []
+        query = query.filter(models.Patient.appointments.any(models.Appointment.doctor_id == doctor.id))
+    return [_to_patient_out(p) for p in query.all()]

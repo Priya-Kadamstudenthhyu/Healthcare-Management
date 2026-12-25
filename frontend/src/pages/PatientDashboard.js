@@ -3,13 +3,6 @@ import api from "../api/axios";
 import SymptomCheckerModal from "../components/SymptomCheckerModal";
 import PrescriptionModal from "../components/PrescriptionModal";
 
-const photos = [
-  "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80",
-  "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=600&q=80",
-  "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=600&q=80",
-  "https://images.unsplash.com/photo-1582750433449-648ed127bb54?auto=format&fit=crop&w=600&q=80",
-];
-
 const statusLabels = {
   pending: "Request Sent",
   approved: "Confirmed",
@@ -19,7 +12,8 @@ const statusLabels = {
   cancelled: "Cancelled"
 };
 
-const today = new Date().toISOString().slice(0, 10);
+const localDate = new Date();
+const today = `${localDate.getFullYear()}-${String(localDate.getMonth() + 1).padStart(2, "0")}-${String(localDate.getDate()).padStart(2, "0")}`;
 
 export default function PatientDashboard() {
   const [doctors, setDoctors] = useState([]);
@@ -74,6 +68,7 @@ export default function PatientDashboard() {
 
   const chooseDoctor = async (doctor) => {
     setSelectedDoctor(doctor);
+    setAvailability([]);
     setBooking({ date: today, time: "", reason: "" });
     setMessage("");
     try {
@@ -85,18 +80,18 @@ export default function PatientDashboard() {
   };
 
   const timeSlots = useMemo(() => {
-    const defaultSlots = ["09:00", "10:00", "11:00", "14:00", "15:00", "16:00"];
-    if (!availability.length) return defaultSlots;
-    const extracted = [
-      ...new Set(
-        availability.flatMap((slot) => [
-          slot.start_time.slice(0, 5),
-          slot.end_time.slice(0, 5)
-        ])
-      )
-    ].sort();
-    return extracted.length ? extracted : defaultSlots;
-  }, [availability]);
+    if (!booking.date) return [];
+    const day = new Date(`${booking.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" });
+    const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+    const times = new Set();
+    availability.filter(slot => slot.day_of_week === day).forEach(slot => {
+      for (let minute = minutes(slot.start_time); minute < minutes(slot.end_time); minute += 30) {
+        const time = `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+        if (new Date(`${booking.date}T${time}:00`) > new Date()) times.add(time);
+      }
+    });
+    return [...times].sort();
+  }, [availability, booking.date]);
 
   const handleBook = async (event) => {
     event.preventDefault();
@@ -207,19 +202,18 @@ export default function PatientDashboard() {
           <div className="empty-state">Loading specialists...</div>
         ) : (
           <div className="doctor-grid">
-            {filteredDoctors.map((doctor, index) => (
+            {filteredDoctors.map((doctor) => (
               <article className="doctor-card" key={doctor.id}>
-                <div className="doctor-photo-wrap">
-                  <img src={photos[index % photos.length]} alt={`Dr. ${doctor.full_name}`} />
-                  <span className="online-dot">Available</span>
+                <div className="specialist-banner" aria-hidden="true">
+                  <span>{doctor.full_name.replace(/^Dr\.\s*/i, "").split(" ").filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase()}</span>
+                  <small>CARE TEAM</small>
                 </div>
                 <div className="doctor-card-body">
                   <div className="doctor-title">
                     <div>
-                      <h3>Dr. {doctor.full_name}</h3>
+                      <h3>{/^Dr\./i.test(doctor.full_name) ? doctor.full_name : `Dr. ${doctor.full_name}`}</h3>
                       <p>{doctor.specialization}</p>
                     </div>
-                    <span className="rating">&#9733; 4.9</span>
                   </div>
                   <p className="doctor-bio">
                     {doctor.bio ||
@@ -227,7 +221,7 @@ export default function PatientDashboard() {
                   </p>
                   <div className="doctor-meta">
                     <span>{doctor.experience_years || 0} yrs experience</span>
-                    <span>{doctor.qualification || "Board Certified"}</span>
+                    <span>{doctor.qualification || "Qualification not listed"}</span>
                   </div>
                   <div className="doctor-footer">
                     <strong>

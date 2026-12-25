@@ -1,5 +1,5 @@
 import enum
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import (
     Column,
@@ -16,6 +16,10 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship
 
 from .database import Base
+
+def utc_now():
+    """Store UTC timestamps as naive values for SQLite and MySQL compatibility."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class RoleEnum(str, enum.Enum):
@@ -45,7 +49,7 @@ class User(Base):
     role = Column(Enum(RoleEnum), nullable=False, default=RoleEnum.patient)
     phone = Column(String(20), nullable=True)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     doctor_profile = relationship(
         "Doctor", back_populates="user", uselist=False, cascade="all, delete-orphan"
@@ -118,8 +122,8 @@ class Appointment(Base):
         Enum(AppointmentStatus), default=AppointmentStatus.pending, nullable=False
     )
     doctor_notes = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
 
     patient = relationship("Patient", back_populates="appointments")
     doctor = relationship("Doctor", back_populates="appointments")
@@ -135,7 +139,7 @@ class Prescription(Base):
     patient_id = Column(Integer, ForeignKey("patients.id"), nullable=False)
     medications = Column(Text, nullable=False)
     notes = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
 
     appointment = relationship("Appointment", back_populates="prescriptions")
     doctor = relationship("Doctor")

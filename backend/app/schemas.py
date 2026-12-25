@@ -1,19 +1,25 @@
 from datetime import date, time, datetime
 from typing import Optional, List
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr, field_validator
 
 from .models import RoleEnum, AppointmentStatus
+
+
+def validate_local_minutes(value):
+    if value is not None and (value.tzinfo is not None or value.second or value.microsecond):
+        raise ValueError("Use local time in whole minutes")
+    return value
 
 
 # ---------- Auth ----------
 
 class UserRegister(BaseModel):
-    full_name: str
-    email: str
-    password: str = Field(min_length=6)
+    full_name: str = Field(min_length=2, max_length=150)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
     role: RoleEnum
-    phone: Optional[str] = None
+    phone: Optional[str] = Field(default=None, max_length=20)
     # doctor-only optional fields at signup
     specialization: Optional[str] = None
     qualification: Optional[str] = None
@@ -76,6 +82,8 @@ class AvailabilityCreate(BaseModel):
     start_time: time
     end_time: time
 
+    _local_times = field_validator("start_time", "end_time")(validate_local_minutes)
+
 
 class AvailabilityOut(BaseModel):
     id: int
@@ -121,7 +129,9 @@ class AppointmentCreate(BaseModel):
     doctor_id: int
     appointment_date: date
     appointment_time: time
-    reason: Optional[str] = None
+    reason: Optional[str] = Field(default=None, max_length=255)
+
+    _local_time = field_validator("appointment_time")(validate_local_minutes)
 
 
 class AppointmentStatusUpdate(BaseModel):
@@ -129,6 +139,8 @@ class AppointmentStatusUpdate(BaseModel):
     doctor_notes: Optional[str] = None
     appointment_date: Optional[date] = None
     appointment_time: Optional[time] = None
+
+    _local_time = field_validator("appointment_time")(validate_local_minutes)
 
 
 class AppointmentOut(BaseModel):
