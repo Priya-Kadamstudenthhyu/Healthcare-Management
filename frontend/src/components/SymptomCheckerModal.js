@@ -47,21 +47,24 @@ const SymptomCheckerModal = ({ isOpen, onClose, onSelectSpecialty }) => {
 
   return (
     <div className="modal-backdrop">
-      <div className="booking-modal symptom-modal" style={{ width: "min(100%, 540px)" }}>
-        <button className="modal-close" onClick={onClose}>&times;</button>
+      <div className="booking-modal symptom-modal" role="dialog" aria-modal="true" aria-label="Symptom and specialty assistant" style={{ width: "min(100%, 540px)" }}>
+        <button className="modal-close" aria-label="Close assistant" onClick={onClose}>&times;</button>
         <span className="eyebrow">INTERACTIVE PRE-SCREENING</span>
         <h2>Symptom & Specialty Assistant</h2>
         <p className="muted" style={{ margin: "0 0 20px" }}>
-          Select your primary symptom to receive an instant specialty recommendation:
+          Select a symptom to browse a related specialty. This tool does not diagnose conditions. For a medical emergency, contact local emergency services.
         </p>
 
         <div style={{ display: "grid", gap: "12px", marginBottom: "20px" }}>
           {SYMPTOMS_DATA.map((item) => (
-            <div
+            <button
+              type="button"
+              aria-pressed={selectedId === item.id}
               key={item.id}
               onClick={() => setSelectedId(item.id)}
               style={{
                 display: "flex",
+                textAlign: "left",
                 alignItems: "center",
                 gap: "14px",
                 padding: "14px",
@@ -73,15 +76,15 @@ const SymptomCheckerModal = ({ isOpen, onClose, onSelectSpecialty }) => {
               }}
             >
               <span style={{ fontSize: "1.6rem" }}>{item.icon}</span>
-              <div style={{ flex: 1 }}>
+              <span style={{ flex: 1 }}>
                 <strong style={{ fontSize: "0.9rem", display: "block", color: "var(--ink)" }}>
                   {item.label}
                 </strong>
                 <small style={{ color: "var(--muted)", fontSize: "0.75rem" }}>
                   Recommended: <span style={{ color: "var(--teal)", fontWeight: 700 }}>{item.specialty}</span>
                 </small>
-              </div>
-            </div>
+              </span>
+            </button>
           ))}
         </div>
 

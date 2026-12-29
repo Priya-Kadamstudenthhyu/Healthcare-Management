@@ -1,11 +1,12 @@
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, List
 
 from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+import jwt
+from jwt import InvalidTokenError
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
@@ -14,8 +15,13 @@ from .database import get_db
 
 load_dotenv()
 
+ENVIRONMENT = os.getenv("APP_ENV", "development").lower()
 SECRET_KEY = os.getenv("SECRET_KEY", "insecure_dev_secret_change_me")
+if ENVIRONMENT == "production" and (len(SECRET_KEY) < 32 or SECRET_KEY in {"insecure_dev_secret_change_me", "replace_with_a_random_secret_of_at_least_32_characters"}):
+    raise RuntimeError("Production requires a unique SECRET_KEY of at least 32 characters")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
+if ALGORITHM != "HS256":
+    raise RuntimeError("Only HS256 is supported")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
 
 # bcrypt 5.x raises on passwords longer than 72 bytes; bcrypt_sha256 keeps the
@@ -37,7 +43,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
-    expire = datetime.utcnow() + (
+    expire = datetime.now(timezone.utc) + (
         expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     to_encode.update({"exp": expire})
@@ -57,10 +63,11 @@ def get_current_user(
         user_id: str = payload.get("sub")
         if user_id is None:
             raise credentials_exception
-    except JWTError:
+        user_id = int(user_id)
+    except (InvalidTokenError, ValueError, TypeError):
         raise credentials_exception
 
-    user = db.query(models.User).filter(models.User.id == int(user_id)).first()
+    user = db.query(models.User).filter(models.User.id == user_id).first()
     if user is None or not user.is_active:
         raise credentials_exception
     return user

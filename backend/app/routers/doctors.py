@@ -31,7 +31,7 @@ def list_doctors(
     current_user: models.User = Depends(auth.get_current_user),
 ):
     """Doctor discovery — any authenticated user (typically patients) can browse."""
-    query = db.query(models.Doctor).options(joinedload(models.Doctor.user))
+    query = db.query(models.Doctor).join(models.Doctor.user).filter(models.User.is_active == True).options(joinedload(models.Doctor.user))
     if specialization:
         query = query.filter(models.Doctor.specialization.ilike(f"%{specialization}%"))
     return [_to_doctor_out(d) for d in query.all()]
@@ -90,6 +90,12 @@ def add_availability(
     current_user: models.User = Depends(auth.require_roles(models.RoleEnum.doctor)),
 ):
     doc = db.query(models.Doctor).filter(models.Doctor.user_id == current_user.id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Doctor profile not found")
+    if payload.end_time <= payload.start_time or payload.day_of_week not in (
+        "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
+    ):
+        raise HTTPException(status_code=400, detail="Choose a valid day and time range")
     slot = models.DoctorAvailability(doctor_id=doc.id, **payload.dict())
     db.add(slot)
     db.commit()

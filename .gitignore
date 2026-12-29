@@ -4,6 +4,10 @@ venv/
 env/
 ENV/
 .venv/
+Lib/
+Include/
+Scripts/
+pyvenv.cfg
 
 # Python cache & artifacts
 __pycache__/
@@ -27,3 +31,8 @@ Thumbs.db
 # IDEs
 .vscode/
 .idea/
+
+# Local environment files and tool runtime data
+.env.*
+!.env.example
+.github/modernize/

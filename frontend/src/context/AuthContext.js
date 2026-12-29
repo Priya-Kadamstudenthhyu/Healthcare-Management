@@ -5,8 +5,17 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem("hms_user");
-    return stored ? JSON.parse(stored) : null;
+    // Clear tokens left by older versions that persisted sessions across browser restarts.
+    localStorage.removeItem("hms_token");
+    localStorage.removeItem("hms_user");
+    try {
+      const stored = sessionStorage.getItem("hms_user");
+      return stored && sessionStorage.getItem("hms_token") ? JSON.parse(stored) : null;
+    } catch {
+      sessionStorage.removeItem("hms_user");
+      sessionStorage.removeItem("hms_token");
+      return null;
+    }
   });
 
   const login = async (email, password) => {
@@ -24,8 +33,8 @@ export function AuthProvider({ children }) {
       role: data.role,
     };
 
-    localStorage.setItem("hms_token", data.access_token);
-    localStorage.setItem("hms_user", JSON.stringify(userData));
+    sessionStorage.setItem("hms_token", data.access_token);
+    sessionStorage.setItem("hms_user", JSON.stringify(userData));
     setUser(userData);
     return userData;
   };
@@ -37,15 +46,15 @@ export function AuthProvider({ children }) {
       full_name: data.full_name,
       role: data.role,
     };
-    localStorage.setItem("hms_token", data.access_token);
-    localStorage.setItem("hms_user", JSON.stringify(userData));
+    sessionStorage.setItem("hms_token", data.access_token);
+    sessionStorage.setItem("hms_user", JSON.stringify(userData));
     setUser(userData);
     return userData;
   };
 
   const logout = () => {
-    localStorage.removeItem("hms_token");
-    localStorage.removeItem("hms_user");
+    sessionStorage.removeItem("hms_token");
+    sessionStorage.removeItem("hms_user");
     setUser(null);
   };
 

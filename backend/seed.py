@@ -1,4 +1,5 @@
 import datetime
+import os
 from app.database import engine, SessionLocal
 from app import models, auth
 
@@ -239,4 +240,6 @@ def seed_database():
         db.close()
 
 if __name__ == "__main__":
+    if os.getenv("APP_ENV", "development").lower() == "production" or os.getenv("ALLOW_DEMO_SEED") != "true":
+        raise SystemExit("Demo seeding requires ALLOW_DEMO_SEED=true in a non-production environment.")
     seed_database()

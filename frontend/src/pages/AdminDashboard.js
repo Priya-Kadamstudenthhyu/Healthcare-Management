@@ -39,6 +39,7 @@ export default function AdminDashboard() {
     }
   };
 
+
   const filteredUsers = users.filter((u) => {
     const matchesSearch =
       u.full_name.toLowerCase().includes(query.toLowerCase()) ||
@@ -51,9 +52,9 @@ export default function AdminDashboard() {
     <main className="dashboard-shell">
       <section className="dashboard-hero doctor-hero">
         <div>
-          <span className="eyebrow">ADMINISTRATIVE OVERWATCH</span>
+          <span className="eyebrow">ADMINISTRATOR WORKSPACE</span>
           <h1>
-            Hospital Telemetry & <em>Users.</em>
+            Hospital Overview & <em>Users.</em>
           </h1>
           <p>
             Monitor hospital-wide statistics, active consultations, user authorizations, and platform activity.
