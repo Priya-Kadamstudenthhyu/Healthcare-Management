@@ -4,6 +4,10 @@ venv/
 env/
 ENV/
 .venv/
+Lib/
+Include/
+Scripts/
+pyvenv.cfg
 
 # Python cache & artifacts
 __pycache__/
